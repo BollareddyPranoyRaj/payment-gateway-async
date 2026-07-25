@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merchant Dashboard - Webhooks</title>
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: #111827;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #10b981;
+      --failed: #ef4444;
+      --pending: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 40px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Navbar */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav h1 {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Webhook Config Card */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 40px;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .card h2 {
+      font-size: 20px;
+      margin-bottom: 24px;
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: white;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .secret-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-family: monospace;
+      font-size: 14px;
+      color: #818cf8;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    /* Logs Table */
+    .logs-section h3 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .table-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 16px 24px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+    }
+
+    .status-failed {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--failed);
+    }
+
+    .status-pending {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--pending);
+    }
+
+    .btn-table {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" data-testid="webhook-config">
+    <div class="nav">
+      <h1>Gateway Dashboard</h1>
+      <div class="nav-links">
+        <a href="/dashboard/webhooks" class="nav-link active">Webhooks</a>
+        <a href="/dashboard/docs" class="nav-link">API Docs</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Webhook Configuration</h2>
+      
+      <form data-testid="webhook-config-form" onsubmit="saveConfig(event)">
+        <div class="form-group">
+          <label for="webhook-url">Webhook URL</label>
+          <input 
+            id="webhook-url"
+            data-testid="webhook-url-input"
+            type="url"
+            class="input-field"
+            placeholder="https://yoursite.com/webhook"
+          />
+        </div>
+        
+        <div class="form-group">
+          <label>Webhook Secret</label>
+          <div style="display: flex; gap: 12px;">
+            <div class="secret-container" style="flex: 1;">
+              <span id="secret-span" data-testid="webhook-secret">Loading...</span>
+            </div>
+            <button 
+              data-testid="regenerate-secret-button" 
+              type="button" 
+              class="btn btn-secondary" 
+              onclick="regenerateSecret()"
+            >
+              Regenerate
+            </button>
+          </div>
+        </div>
+        
+        <div class="button-group">
+          <button data-testid="save-webhook-button" type="submit" class="btn">
+            Save Configuration
+          </button>
+          
+          <button data-testid="test-webhook-button" type="button" class="btn btn-secondary" onclick="sendTestWebhook()">
+            Send Test Webhook
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="logs-section">
+      <h3>Webhook Logs</h3>
+      <div class="table-container">
+        <table data-testid="webhook-logs-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Status</th>
+              <th>Attempts</th>
+              <th>Last Attempt</th>
+              <th>Response Code</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody">
+            <!-- Items loaded via script -->
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--text-muted);">Loading logs...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadConfig() {
+      try {
+        const response = await fetch('/dashboard/api/config');
+        const data = await response.json();
+        document.getElementById('webhook-url').value = data.webhook_url || '';
+        document.getElementById('secret-span').innerText = data.webhook_secret || '';
+      } catch (err) {
+        console.error('Failed to load webhook config:', err);
+      }
+    }
+
+    async function saveConfig(e) {
+      e.preventDefault();
+      const url = document.getElementById('webhook-url').value;
+      try {
+        const response = await fetch('/dashboard/api/config', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ webhook_url: url })
+        });
+        const data = await response.json();
+        alert('Webhook configuration saved!');
+        loadConfig();
+      } catch (err) {
+        alert('Failed to save configuration');
+      }
+    }
+
+    async function regenerateSecret() {
+      if (!confirm('Are you sure you want to regenerate the webhook secret? Previous signatures will no longer be valid.')) {
+        return;
+      }
+      try {
+        const response = await fetch('/dashboard/api/config/regenerate', {
+          method: 'POST'
+        });
+        const data = await response.json();
+        document.getElementById('secret-span').innerText = data.webhook_secret;
+        alert('Webhook secret regenerated!');
+      } catch (err) {
+        alert('Failed to regenerate secret');
+      }
+    }
+
+    async function sendTestWebhook() {
+      try {
+        const response = await fetch('/dashboard/api/logs/test', {
+          method: 'POST'
+        });
+        const data = await response.json();
+        if (response.ok) {
+          alert('Test webhook enqueued successfully!');
+          loadLogs();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      } catch (err) {
+        alert('Failed to send test webhook');
+      }
+    }
+
+    async function loadLogs() {
+      try {
+        const response = await fetch('/dashboard/api/logs');
+        const logs = await response.json();
+        const tbody = document.getElementById('logs-tbody');
+        tbody.innerHTML = '';
+
+        if (logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No webhook logs found.</td></tr>';
+          return;
+        }
+
+        logs.forEach(log => {
+          const row = document.createElement('tr');
+          row.setAttribute('data-testid', 'webhook-log-item');
+          row.setAttribute('data-webhook-id', log.id);
+
+          const lastAttempt = log.last_attempt_at ? new Date(log.last_attempt_at).toLocaleString() : '-';
+          const badgeClass = log.status === 'success' ? 'status-success' : (log.status === 'failed' ? 'status-failed' : 'status-pending');
+
+          row.innerHTML = `
+            <td data-testid="webhook-event">${log.event}</td>
+            <td><span class="status-badge ${badgeClass}" data-testid="webhook-status">${log.status}</span></td>
+            <td data-testid="webhook-attempts">${log.attempts}</td>
+            <td data-testid="webhook-last-attempt">${lastAttempt}</td>
+            <td data-testid="webhook-response-code">${log.response_code || '-'}</td>
+            <td>
+              <button 
+                data-testid="retry-webhook-button" 
+                data-webhook-id="${log.id}"
+                class="btn btn-secondary btn-table"
+                onclick="retryWebhook('${log.id}')"
+              >
+                Retry
+              </button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        console.error('Failed to load webhook logs:', err);
+      }
+    }
+
+    async function retryWebhook(id) {
+      try {
+        const response = await fetch(`/dashboard/api/logs/${id}/retry`, {
+          method: 'POST'
+        });
+        const data = await response.json();
+        alert('Webhook retry enqueued!');
+        loadLogs();
+      } catch (err) {
+        alert('Failed to retry webhook');
+      }
+    }
+
+    // Initial load
+    loadConfig();
+    loadLogs();
+    
+    // Auto refresh logs every 5 seconds
+    setInterval(loadLogs, 5000);
+  </script>
+</body>
+</html>

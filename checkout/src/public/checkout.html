@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Checkout</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.4);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #10b981;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h2 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .amount-display {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 16px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .currency {
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    /* Forms */
+    .form-container {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: white;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Pay Button */
+    .pay-btn {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: auto;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px var(--accent-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .pay-btn:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .pay-btn:disabled {
+      background: #475569;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Loader / Status screen */
+    .status-screen {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-color);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      text-align: center;
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.05);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 24px;
+    }
+
+    .status-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .status-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .status-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .status-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .status-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2>Secure Checkout</h2>
+    <p id="order-desc">Order ID: Loading...</p>
+    <div class="amount-display">
+      <span class="currency" id="order-currency">INR</span>
+      <span id="order-amount">0.00</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-upi" onclick="switchTab('upi')">UPI</button>
+    <button class="tab-btn" id="tab-card" onclick="switchTab('card')">Card</button>
+  </div>
+
+  <div class="form-container">
+    <!-- UPI Form -->
+    <div id="form-upi" style="display: block;">
+      <div class="form-group">
+        <label for="vpa-input">Virtual Payment Address (VPA)</label>
+        <input type="text" id="vpa-input" class="input-field" placeholder="username@upi" value="test@paytm">
+      </div>
+    </div>
+
+    <!-- Card Form -->
+    <div id="form-card" style="display: none;">
+      <div class="form-group">
+        <label for="card-number">Card Number</label>
+        <input type="text" id="card-number" class="input-field" placeholder="4111 2222 3333 4444" value="4111222233334444">
+      </div>
+      <div class="row">
+        <div class="form-group" style="flex: 1;">
+          <label for="card-expiry">Expiry Date</label>
+          <input type="text" id="card-expiry" class="input-field" placeholder="MM/YY" value="12/29">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label for="card-cvv">CVV</label>
+          <input type="password" id="card-cvv" class="input-field" placeholder="123" value="123">
+        </div>
+      </div>
+    </div>
+
+    <button id="pay-button" class="pay-btn" onclick="submitPayment()">
+      Pay Securely
+    </button>
+  </div>
+
+  <!-- Status overlay -->
+  <div class="status-screen" id="status-screen">
+    <div class="spinner" id="status-spinner"></div>
+    <div class="status-icon" id="status-icon"></div>
+    <h3 class="status-title" id="status-title">Processing Payment</h3>
+    <p class="status-desc" id="status-desc">Please do not refresh or close the page.</p>
+    <button class="status-btn" id="status-btn" style="display: none;" onclick="closeOrReset()">Close</button>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderId = urlParams.get('order_id');
+    const isEmbedded = urlParams.get('embedded') === 'true';
+
+    let currentMethod = 'upi';
+    let orderDetails = null;
+    let paymentStatusPollInterval = null;
+
+    // Set order ID in view
+    document.getElementById('order-desc').innerText = `Order: ${orderId || 'Unknown'}`;
+
+    // 1. Fetch Order Details from API server
+    async function loadOrder() {
+      if (!orderId) return;
+      try {
+        const response = await fetch(`http://localhost:8000/api/v1/orders/${orderId}`);
+        if (!response.ok) throw new Error('Order not found');
+        orderDetails = await response.json();
+        
+        // Render order details
+        document.getElementById('order-amount').innerText = (orderDetails.amount / 100).toFixed(2);
+        document.getElementById('order-currency').innerText = orderDetails.currency;
+      } catch (err) {
+        console.error('Failed to load order:', err);
+        document.getElementById('order-desc').innerText = 'Error: Invalid Order';
+        document.getElementById('pay-button').disabled = true;
+      }
+    }
+
+    loadOrder();
+
+    function switchTab(method) {
+      currentMethod = method;
+      document.getElementById('tab-upi').classList.toggle('active', method === 'upi');
+      document.getElementById('tab-card').classList.toggle('active', method === 'card');
+      document.getElementById('form-upi').style.display = method === 'upi' ? 'block' : 'none';
+      document.getElementById('form-card').style.display = method === 'card' ? 'block' : 'none';
+    }
+
+    function sendMessageToParent(type, data) {
+      if (window.parent) {
+        window.parent.postMessage({ type, data }, '*');
+      }
+    }
+
+    // 2. Submit payment processing request to proxy
+    async function submitPayment() {
+      const payload = {
+        order_id: orderId,
+        method: currentMethod
+      };
+
+      if (currentMethod === 'upi') {
+        payload.vpa = document.getElementById('vpa-input').value.trim();
+        if (!payload.vpa) return alert('VPA is required');
+      } else {
+        payload.card_number = document.getElementById('card-number').value.trim();
+        if (!payload.card_number) return alert('Card Number is required');
+      }
+
+      // Show processing overlay
+      document.getElementById('status-screen').style.display = 'flex';
+      document.getElementById('status-spinner').style.display = 'block';
+      document.getElementById('status-icon').style.display = 'none';
+      document.getElementById('status-title').innerText = 'Processing Payment';
+      document.getElementById('status-desc').innerText = 'Connecting to banking systems. Please wait...';
+      document.getElementById('status-btn').style.display = 'none';
+
+      try {
+        const response = await fetch('/checkout/pay', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error?.description || 'Failed to initiate payment');
+        }
+
+        console.log('Payment initiated successfully:', result);
+
+        // Start polling payment status using order payments
+        pollPaymentStatus(result.id);
+      } catch (err) {
+        console.error('Payment submit error:', err);
+        showFailedState(err.message);
+      }
+    }
+
+    // 3. Poll payment status
+    function pollPaymentStatus(paymentId) {
+      if (paymentStatusPollInterval) clearInterval(paymentStatusPollInterval);
+
+      paymentStatusPollInterval = setInterval(async () => {
+        try {
+          const response = await fetch(`http://localhost:8000/api/v1/orders/${orderId}/payments`);
+          if (!response.ok) return;
+          const payments = await response.json();
+
+          const currentPayment = payments.find(p => p.id === paymentId);
+          if (!currentPayment) return;
+
+          if (currentPayment.status === 'success') {
+            clearInterval(paymentStatusPollInterval);
+            showSuccessState(paymentId);
+          } else if (currentPayment.status === 'failed') {
+            clearInterval(paymentStatusPollInterval);
+            showFailedState('Payment declined by issuer bank.');
+          }
+        } catch (err) {
+          console.error('Polling error:', err);
+        }
+      }, 1000);
+    }
+
+    function showSuccessState(paymentId) {
+      document.getElementById('status-spinner').style.display = 'none';
+      const icon = document.getElementById('status-icon');
+      icon.style.display = 'block';
+      icon.innerText = '✅';
+      icon.style.color = 'var(--success)';
+      document.getElementById('status-title').innerText = 'Payment Successful';
+      document.getElementById('status-desc').innerText = `Your transaction has completed successfully.\nPayment ID: ${paymentId}`;
+      
+      const closeBtn = document.getElementById('status-btn');
+      closeBtn.style.display = 'block';
+      closeBtn.innerText = 'Finish';
+
+      // Send success message to parent
+      sendMessageToParent('payment_success', { paymentId });
+    }
+
+    function showFailedState(errorMessage) {
+      document.getElementById('status-spinner').style.display = 'none';
+      const icon = document.getElementById('status-icon');
+      icon.style.display = 'block';
+      icon.innerText = '❌';
+      icon.style.color = 'var(--error)';
+      document.getElementById('status-title').innerText = 'Payment Failed';
+      document.getElementById('status-desc').innerText = errorMessage || 'Transaction could not be completed.';
+      
+      const closeBtn = document.getElementById('status-btn');
+      closeBtn.style.display = 'block';
+      closeBtn.innerText = 'Try Again';
+
+      // Send failure message to parent (optional, SDK closes on success or explicit failure)
+      sendMessageToParent('payment_failed', { error: errorMessage });
+    }
+
+    function closeOrReset() {
+      const statusTitle = document.getElementById('status-title').innerText;
+      if (statusTitle === 'Payment Successful') {
+        sendMessageToParent('close_modal', {});
+      } else {
+        // Reset overlay
+        document.getElementById('status-screen').style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>

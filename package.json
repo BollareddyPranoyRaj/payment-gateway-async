@@ -1,0 +1,13 @@
+{
+  "name": "payment-gateway-root",
+  "version": "1.0.0",
+  "description": "Payment Gateway Root",
+  "scripts": {
+    "install-all": "npm install --prefix backend && npm install --prefix checkout && npm install --prefix dashboard && npm install --prefix checkout-widget && npm install --prefix test-merchant",
+    "build-sdk": "npm run build --prefix checkout-widget && cp checkout-widget/dist/checkout.js checkout/src/public/checkout.js",
+    "start-api": "npm start --prefix backend",
+    "start-worker": "npm start --prefix worker",
+    "start-checkout": "npm start --prefix checkout",
+    "start-dashboard": "npm start --prefix dashboard"
+  }
+}

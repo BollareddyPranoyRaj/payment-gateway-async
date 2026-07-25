@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merchant Dashboard - API Documentation</title>
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: #111827;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.08);
+      --code-bg: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 40px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* Navbar */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav h1 {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Docs content */
+    h2 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 30px;
+    }
+
+    section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    section h3 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      color: #818cf8;
+    }
+
+    section p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      overflow-x: auto;
+      font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    code {
+      font-family: inherit;
+      color: inherit;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" data-testid="api-docs">
+    <div class="nav">
+      <h1>Gateway Dashboard</h1>
+      <div class="nav-links">
+        <a href="/dashboard/webhooks" class="nav-link">Webhooks</a>
+        <a href="/dashboard/docs" class="nav-link active">API Docs</a>
+      </div>
+    </div>
+
+    <h2>Integration Guide</h2>
+
+    <section id="create-order-section" data-testid="section-create-order">
+      <h3>1. Create Order</h3>
+      <p>Initiate a payment order from your backend service. Orders represent the intent to collect payment and must specify the amount in the smallest currency subunit (e.g., paise for INR).</p>
+      <pre data-testid="code-snippet-create-order"><code>curl -X POST http://localhost:8000/api/v1/orders \
+  -H "X-Api-Key: key_test_abc123" \
+  -H "X-Api-Secret: secret_test_xyz789" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 50000,
+    "currency": "INR",
+    "receipt": "receipt_123"
+  }'</code></pre>
+    </section>
+
+    <section id="sdk-integration-section" data-testid="section-sdk-integration">
+      <h3>2. SDK Integration</h3>
+      <p>Include our embeddable checkout script on your client page to launch the secure overlay checkout modal when checkout triggers.</p>
+      <pre data-testid="code-snippet-sdk"><code>&lt;script src="http://localhost:3001/checkout.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const checkout = new PaymentGateway({
+  key: 'key_test_abc123',
+  orderId: 'order_xyz',
+  onSuccess: (response) => {
+    console.log('Payment ID:', response.paymentId);
+  }
+});
+checkout.open();
+&lt;/script&gt;</code></pre>
+    </section>
+
+    <section id="webhook-verification-section" data-testid="section-webhook-verification">
+      <h3>3. Verify Webhook Signature</h3>
+      <p>Verify webhook authenticity using the HMAC-SHA256 signature generated with your webhook secret. The signature is sent in the <code>X-Webhook-Signature</code> header.</p>
+      <pre data-testid="code-snippet-webhook"><code>const crypto = require('crypto');
+
+function verifyWebhook(payload, signature, secret) {
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+  
+  return signature === expectedSignature;
+}</code></pre>
+    </section>
+  </div>
+
+</body>
+</html>
